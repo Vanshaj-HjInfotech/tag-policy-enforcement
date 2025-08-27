@@ -1,0 +1,29 @@
+# simple-tags-check.sentinel
+import "tfplan/v2" as tfplan
+
+# Get all resource changes
+changes = tfplan.resource_changes
+
+# Helper: resource missing tags
+missing_tags = func(rc) {
+  if not (rc.mode is "managed" and rc.change.after is not null) {
+    return false
+  }
+
+  # If the resource has no 'tags' attribute, fail
+  return rc.change.after.tags is null
+}
+
+# Collect offenders
+offenders = [
+  rc.address
+  for rc in changes
+  if missing_tags(rc)
+]
+
+# Policy passes if no offenders
+main = length(offenders) is 0
+
+# Helpful message
+fail_msg = sprintf("Resources without tags: %v", [offenders])
+
